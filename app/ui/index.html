@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tirolina</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
+</head>
+<body>
+  <aside>
+    <h1>
+      <svg viewBox="0 0 32 20" aria-hidden="true"><path d="M2 3 Q16 13 30 8"/><circle cx="16" cy="8.2" r="2.6"/><path d="M16 10v4m-3 0h6v4h-6z"/></svg>
+      Tirolina
+    </h1>
+
+    <section class="me">
+      <p id="my-name"></p>
+      <code id="my-id" title="Tu ID"></code>
+      <button id="copy-id">Copiar mi ID</button>
+    </section>
+
+    <div class="list-head">
+      <h2>Contactos</h2>
+      <button id="add-contact" class="quiet">Añadir</button>
+    </div>
+    <ul id="contacts"></ul>
+
+    <button id="open-settings" class="quiet">Ajustes</button>
+  </aside>
+
+  <main>
+    <div id="update" hidden>
+      <span id="update-text"></span>
+      <button id="update-now" class="primary">Actualizar ahora</button>
+    </div>
+    <section id="welcome" hidden>
+      <h2>Añade tu primer contacto</h2>
+      <p>Pásale tu ID a la otra persona y pídele el suyo. Los dos necesitáis tener Tirolina abierto.</p>
+      <code id="welcome-id"></code>
+      <div class="actions">
+        <button id="welcome-copy" class="primary">Copiar mi ID</button>
+        <button id="welcome-add">Añadir contacto</button>
+      </div>
+    </section>
+
+    <section id="target" hidden>
+      <header>
+        <h2 id="target-name"></h2>
+        <span id="target-status" class="status"></span>
+        <button id="edit-contact" class="quiet">Editar</button>
+      </header>
+      <div id="drop">
+        <svg class="scene" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
+          <path class="far" d="M0 120V78L90 34l70 40 80-56 95 66 70-34 90 48 105-62V120Z"/>
+          <path class="near" d="M0 120V100l110-30 90 34 130-42 100 40 90-24 80 22V120Z"/>
+        </svg>
+        <span class="glide" aria-hidden="true"><i></i></span>
+        <div class="what">
+          <strong>Suelta aquí archivos o carpetas</strong>
+          <span>o cópialos en el Explorador y pulsa Ctrl+V</span>
+        </div>
+        <div class="actions">
+          <button id="send-files" class="primary">Enviar archivos</button>
+          <button id="send-folder">Enviar carpeta</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="history" hidden>
+      <h2>Envíos</h2>
+      <ul id="transfers"></ul>
+    </section>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="offer">
+    <h2 id="offer-title"></h2>
+    <p class="offer-what"><strong id="offer-name"></strong><span id="offer-size"></span></p>
+    <div id="offer-unknown" hidden>
+      <p>No está en tus contactos. Acepta solo si sabes quién es.</p>
+      <code id="offer-id"></code>
+      <label class="check"><input type="checkbox" id="offer-save"> Guardar como contacto</label>
+    </div>
+    <p class="hint" id="offer-dest"></p>
+    <div class="actions">
+      <button id="offer-accept" class="primary">Aceptar</button>
+      <button id="offer-reject">Rechazar</button>
+    </div>
+  </dialog>
+
+  <dialog id="contact">
+    <form method="dialog">
+      <h2 id="contact-title"></h2>
+      <label>Nombre <input id="contact-name" required maxlength="60" autocomplete="off"></label>
+      <label>Su ID <input id="contact-id" required autocomplete="off" spellcheck="false"></label>
+      <label class="check"><input type="checkbox" id="contact-auto"> Recibir sus archivos sin preguntarme</label>
+      <p class="error" id="contact-error"></p>
+      <div class="actions">
+        <button id="contact-save" class="primary" value="save">Guardar</button>
+        <button type="button" data-close>Cancelar</button>
+        <button type="button" id="contact-delete" class="danger">Borrar contacto</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <h2>Ajustes</h2>
+      <label>Tu nombre <input id="set-name" required maxlength="60"></label>
+      <label>Carpeta de descargas
+        <span class="row"><input id="set-dir" readonly><button type="button" id="set-pick">Cambiar</button></span>
+      </label>
+      <fieldset>
+        <legend>Tema</legend>
+        <div id="themes" class="choices"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Letra</legend>
+        <div id="fonts" class="choices"></div>
+      </fieldset>
+      <label class="check"><input type="checkbox" id="set-contacts"> Solo recibir de mis contactos</label>
+      <label class="check"><input type="checkbox" id="set-lan"> Solo red local (sin internet)</label>
+      <p class="hint" id="lan-hint">Por internet se usan servidores públicos para encontraros. Los archivos viajan cifrados de PC a PC.</p>
+      <p class="error" id="set-error"></p>
+      <div class="actions">
+        <button id="set-save" class="primary" value="save">Guardar</button>
+        <button type="button" data-close>Cancelar</button>
+      </div>
+      <p class="hint" id="version"></p>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
