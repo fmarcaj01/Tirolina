@@ -1,8 +1,9 @@
-# Al subir una etiqueta vX.Y.Z se compila, se firma y se publica el release.
+# Al cambiar la versión en main se compila, se firma y se publica el release.
 name: Release
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [app/src-tauri/tauri.conf.json]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +25,6 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
           projectPath: app
-          tagName: ${{ github.ref_name }}
-          releaseName: Tirolina ${{ github.ref_name }}
+          tagName: v__VERSION__
+          releaseName: Tirolina v__VERSION__
           includeUpdaterJson: true

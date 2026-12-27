@@ -99,4 +99,4 @@ La fuente Barlow se distribuye bajo licencia OFL (`app/ui/fonts/OFL.txt`).
 
 La versión instalada (no la portable) busca al abrir el último release del repositorio, comprueba su firma y se actualiza. El repositorio tiene que ser público.
 
-Para publicar una versión: cambiar `version` en `app/src-tauri/tauri.conf.json` y en los dos `Cargo.toml`, y subir la etiqueta `vX.Y.Z`. Hace falta el secreto `TAURI_SIGNING_PRIVATE_KEY` en GitHub.
+Para publicar una versión: cambiar `version` en `app/src-tauri/tauri.conf.json` y en los dos `Cargo.toml`, y subirlo a `main`: GitHub Actions crea el release solo. Hace falta el secreto `TAURI_SIGNING_PRIVATE_KEY` en GitHub.
