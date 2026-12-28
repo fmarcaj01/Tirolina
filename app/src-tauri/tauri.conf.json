@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Tirolina",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "identifier": "dev.tirolina.desktop",
   "build": {
     "frontendDist": "../ui"
@@ -15,7 +15,8 @@
         "width": 1040,
         "height": 700,
         "minWidth": 760,
-        "minHeight": 520
+        "minHeight": 520,
+        "visible": false
       }
     ],
     "security": {
@@ -41,7 +42,8 @@
         "installMode": "currentUser",
         "languages": [
           "Spanish"
-        ]
+        ],
+        "installerHooks": "hooks.nsh"
       }
     },
     "createUpdaterArtifacts": true

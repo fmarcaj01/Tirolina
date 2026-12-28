@@ -201,6 +201,9 @@ impl Engine {
             download_dir: opts.download_dir,
             lan_only: false,
             contacts_only: false,
+            language: String::new(),
+            context_menu: true,
+            autostart: false,
         });
         store.save("settings.json", &settings)?;
         let contacts: Vec<Contact> = store.load("contacts.json").unwrap_or_default();

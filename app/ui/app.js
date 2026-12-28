@@ -15,7 +15,7 @@ const LIVE = ["connecting", "waiting", "asking", "active", "finishing", "reconne
 
 /* ---------- formato ---------- */
 
-const number = (n, digits) => n.toLocaleString("es-ES", { maximumFractionDigits: digits });
+const number = (n, digits) => n.toLocaleString(language, { maximumFractionDigits: digits });
 
 function size(bytes) {
   const units = ["B", "KB", "MB", "GB", "TB"];
@@ -33,19 +33,20 @@ function duration(secs) {
 function stateText(t) {
   const sending = t.direction === "send";
   const percent = t.total ? Math.floor((t.done * 100) / t.total) : 0;
-  return {
-    connecting: "Buscando su equipo…",
-    waiting: "Esperando a que acepte",
-    asking: "Pendiente de tu respuesta",
-    active: `${sending ? "Enviando" : "Recibiendo"} ${percent} %`,
-    finishing: sending ? "Terminando de guardar allí…" : "Guardando…",
-    reconnecting: "Reconectando…",
-    done: sending ? "Enviado y verificado" : "Recibido y verificado",
-    paused: `En pausa al ${percent} %`,
-    rejected: "Rechazado",
-    cancelled: "Cancelado",
-    failed: "No se ha completado",
+  const [text, ...values] = {
+    connecting: ["Buscando su equipo…"],
+    waiting: ["Esperando a que acepte"],
+    asking: ["Pendiente de tu respuesta"],
+    active: [sending ? "Enviando {} %" : "Recibiendo {} %", percent],
+    finishing: [sending ? "Terminando de guardar allí…" : "Guardando…"],
+    reconnecting: ["Reconectando…"],
+    done: [sending ? "Enviado y verificado" : "Recibido y verificado"],
+    paused: ["En pausa al {} %", percent],
+    rejected: ["Rechazado"],
+    cancelled: ["Cancelado"],
+    failed: ["No se ha completado"],
   }[t.state];
+  return tr(text, ...values);
 }
 
 const ROUTES = { lan: "Red local", directo: "Internet, directo", relay: "Por servidor intermedio: irá lento" };
@@ -71,7 +72,7 @@ function renderLooks() {
           swatch.style.background = `linear-gradient(135deg, ${a}, ${b})`;
           button.append(swatch);
         }
-        button.append(label);
+        button.append(tr(label));
         button.onclick = () => {
           document.documentElement.dataset[key] = value;
           try { localStorage.setItem(key, value); } catch { /* solo esta sesión */ }
@@ -120,7 +121,7 @@ function took(ms) {
 function renderClock(t) {
   const running = t.state === "active" || t.state === "finishing";
   const ms = t.elapsed_ms + (running ? performance.now() - seen.get(t.id) : 0);
-  const text = t.state === "done" || ms < 1 ? "" : `${running ? "Llevas" : "Transcurrido:"} ${clock(ms)}`;
+  const text = t.state === "done" || ms < 1 ? "" : tr(running ? "Llevas {}" : "Transcurrido: {}", clock(ms));
   const el = rows.get(t.id).querySelector(".clock");
   if (el.textContent !== text) el.textContent = text;
 }
@@ -150,7 +151,7 @@ async function call(command, args) {
   try {
     return await invoke(command, args);
   } catch (e) {
-    toast(String(e));
+    toast(translate(String(e)));
     throw e;
   }
 }
@@ -174,7 +175,7 @@ function renderContacts() {
       avatar.style.setProperty("--hue", parseInt(c.id.slice(0, 4), 16) % 360 || 30);
       const dot = document.createElement("span");
       dot.className = presence[c.id] ? "dot on" : "dot";
-      dot.title = presence[c.id] ? "En línea" : "Sin conexión";
+      dot.title = tr(presence[c.id] ? "En línea" : "Sin conexión");
       avatar.append(dot);
       button.append(avatar, c.name);
       button.onclick = () => { selected = c.id; renderContacts(); };
@@ -186,7 +187,7 @@ function renderContacts() {
   if (!contacts.length) {
     const li = document.createElement("li");
     li.className = "empty";
-    li.textContent = "Todavía no hay nadie.";
+    li.textContent = tr("Todavía no hay nadie.");
     list.append(li);
   }
   renderTarget();
@@ -199,19 +200,19 @@ function renderTarget() {
   if (!contact) return;
   $("target-name").textContent = contact.name;
   const online = presence[contact.id];
-  $("target-status").textContent = online ? "En línea" : online === false ? "Sin conexión" : "Comprobando…";
+  $("target-status").textContent = tr(online ? "En línea" : online === false ? "Sin conexión" : "Comprobando…");
   $("target-status").className = online ? "status on" : "status";
 }
 
 function editContact(contact, preset) {
   const editing = Boolean(contact);
-  $("contact-title").textContent = editing ? "Editar contacto" : "Añadir contacto";
+  $("contact-title").textContent = tr(editing ? "Editar contacto" : "Añadir contacto");
   $("contact-name").value = contact?.name ?? preset?.name ?? "";
   $("contact-id").value = contact?.id ?? preset?.id ?? "";
   $("contact-id").readOnly = editing;
   $("contact-auto").checked = contact?.auto_accept ?? false;
   $("contact-delete").hidden = !editing;
-  $("contact-delete").textContent = "Borrar contacto";
+  $("contact-delete").textContent = tr("Borrar contacto");
   delete $("contact-delete").dataset.sure;
   $("contact-error").textContent = "";
   $("contact").showModal();
@@ -231,7 +232,7 @@ $("contact-save").onclick = async (e) => {
     $("contact").close();
     renderContacts();
   } catch (err) {
-    $("contact-error").textContent = String(err);
+    $("contact-error").textContent = translate(String(err));
   }
 };
 
@@ -239,7 +240,7 @@ $("contact-delete").onclick = async () => {
   const button = $("contact-delete");
   if (!button.dataset.sure) {
     button.dataset.sure = "1";
-    button.textContent = "Pulsa otra vez para borrar";
+    button.textContent = tr("Pulsa otra vez para borrar");
     return;
   }
   contacts = await call("remove_contact", { id: $("contact-id").value });
@@ -309,15 +310,15 @@ function renderTransfer(t) {
   row.dataset.created = t.created;
   set(".title", t.title);
   q(".title").title = t.title;
-  set(".size", t.file_count > 1 ? `${size(t.total)} en ${number(t.file_count, 0)} archivos` : size(t.total));
+  set(".size", t.file_count > 1 ? tr("{} en {} archivos", size(t.total), number(t.file_count, 0)) : size(t.total));
   const running = t.state === "active";
   set(".speed", running && t.speed ? `${size(t.speed)}/s` : "");
   set(".eta", running && t.eta_secs != null ? duration(t.eta_secs) : "");
 
   // El nombre de un desconocido lo elige él: se marca para que no cuele por otro.
-  const peer = contactOf(t.peer_id)?.name ?? `${t.peer_name} (sin guardar)`;
-  set(".from", t.direction === "send" ? "Tú" : peer);
-  set(".to", t.direction === "send" ? peer : "Tú");
+  const peer = contactOf(t.peer_id)?.name ?? tr("{} (sin guardar)", t.peer_name);
+  set(".from", t.direction === "send" ? tr("Tú") : peer);
+  set(".to", t.direction === "send" ? peer : tr("Tú"));
 
   const p = t.total ? t.done / t.total : t.state === "done" ? 1 : 0;
   const cable = q(".cable");
@@ -327,11 +328,11 @@ function renderTransfer(t) {
   cable.setAttribute("aria-valuenow", Math.floor(p * 100));
 
   set(".state", stateText(t));
-  const average = t.state === "done" && t.average ? `en ${took(t.elapsed_ms)}, a ${size(t.average)}/s de media` : "";
-  set(".note", t.message ?? average);
-  set(".route", running && t.route ? ROUTES[t.route] : "");
+  const average = t.state === "done" && t.average ? tr("en {}, a {}/s de media", took(t.elapsed_ms), size(t.average)) : "";
+  set(".note", t.message ? translate(t.message) : average);
+  set(".route", running && t.route ? tr(ROUTES[t.route]) : "");
   q(".route").classList.toggle("warn", t.route === "relay");
-  set(".limit", running && t.limit ? (t.limit === "disco" ? "Frena el disco" : "Frena la red") : "");
+  set(".limit", running && t.limit ? tr(t.limit === "disco" ? "Frena el disco" : "Frena la red") : "");
 
   const wanted = actions(t);
   const key = wanted.map((a) => a[1]).join();
@@ -342,10 +343,10 @@ function renderTransfer(t) {
       ...wanted.map(([label, command]) => {
         const b = document.createElement("button");
         b.className = "quiet";
-        b.textContent = label;
+        b.textContent = tr(label);
         b.onclick = async () => {
           await call(command, { id: t.id });
-          if (command === "copy_files") toast("Copiado. Pégalo donde quieras con Ctrl+V.");
+          if (command === "copy_files") toast(tr("Copiado. Pégalo donde quieras con Ctrl+V."));
         };
         return b;
       }),
@@ -382,13 +383,13 @@ function nextOffer() {
   if (!t) return;
   offered = t.id;
   const known = contactOf(t.peer_id);
-  $("offer-title").textContent = known ? `${known.name} quiere enviarte` : `Alguien que se llama «${t.peer_name}» quiere enviarte`;
+  $("offer-title").textContent = known ? tr("{} quiere enviarte", known.name) : tr("Alguien que se llama «{}» quiere enviarte", t.peer_name);
   $("offer-name").textContent = t.title;
-  $("offer-size").textContent = t.file_count > 1 ? `${size(t.total)}, ${number(t.file_count, 0)} archivos` : size(t.total);
+  $("offer-size").textContent = t.file_count > 1 ? tr("{}, {} archivos", size(t.total), number(t.file_count, 0)) : size(t.total);
   $("offer-unknown").hidden = Boolean(known);
   $("offer-id").textContent = t.peer_id;
   $("offer-save").checked = false;
-  $("offer-dest").textContent = `Se guardará en ${settings.download_dir}`;
+  $("offer-dest").textContent = tr("Se guardará en {}", settings.download_dir);
   $("offer").showModal();
   // Que un Intro suelto no acepte nada sin querer.
   $("offer-reject").focus();
@@ -400,7 +401,7 @@ async function answer(accept) {
   const save = accept && !contactOf(t.peer_id) && $("offer-save").checked;
   await call("respond", { id: t.id, accept }).catch(() => {});
   if (save) {
-    contacts = await call("save_contact", { contact: { id: t.peer_id, name: t.peer_name || "Sin nombre", auto_accept: false } });
+    contacts = await call("save_contact", { contact: { id: t.peer_id, name: t.peer_name || tr("Sin nombre"), auto_accept: false } });
     renderContacts();
   }
 }
@@ -411,8 +412,8 @@ $("offer").addEventListener("cancel", (e) => e.preventDefault());
 /* ---------- enviar ---------- */
 
 async function sendPaths(peer, paths) {
-  if (!peer) return toast("Primero añade un contacto.");
-  toast("Preparando el envío…");
+  if (!peer) return toast(tr("Primero añade un contacto."));
+  toast(tr("Preparando el envío…"));
   await call("send_paths", { peer, paths });
   $("toast").hidden = true;
 }
@@ -450,7 +451,7 @@ function setupDrop() {
 
 async function copyId() {
   await call("copy_text", { value: me });
-  toast("ID copiado. Pásaselo a la otra persona.");
+  toast(tr("ID copiado. Pásaselo a la otra persona."));
 }
 $("copy-id").onclick = copyId;
 $("welcome-copy").onclick = copyId;
@@ -466,6 +467,9 @@ $("open-settings").onclick = () => {
   $("set-contacts").checked = settings.contacts_only;
   $("set-lan").checked = settings.lan_only;
   $("set-error").textContent = "";
+  $("set-menu").checked = settings.context_menu;
+  $("set-autostart").checked = settings.autostart;
+  $("set-language").replaceChildren(...LANGUAGES.map(([code, name]) => new Option(name, code, false, code === language)));
   renderLooks();
   $("settings").showModal();
 };
@@ -480,29 +484,35 @@ $("set-save").onclick = async (e) => {
     download_dir: $("set-dir").value,
     contacts_only: $("set-contacts").checked,
     lan_only: $("set-lan").checked,
+    language: $("set-language").value,
+    context_menu: $("set-menu").checked,
+    autostart: $("set-autostart").checked,
   };
   const needsRestart = next.lan_only !== settings.lan_only;
   try {
     await invoke("save_settings", { settings: next });
   } catch (err) {
-    $("set-error").textContent = String(err);
+    $("set-error").textContent = translate(String(err));
     return;
   }
+  const relabel = next.language !== settings.language;
   settings = next;
   $("my-name").textContent = settings.name;
   $("settings").close();
   if (needsRestart) await call("restart");
+  // Recargar es lo más simple para volver a pintar todo en el idioma nuevo.
+  else if (relabel) location.reload();
 };
 
 /* ---------- actualizaciones ---------- */
 
 async function installUpdate() {
   $("update-now").disabled = true;
-  $("update-text").textContent = "Actualizando. Tirolina se volverá a abrir sola.";
+  $("update-text").textContent = tr("Actualizando. Tirolina se volverá a abrir sola.");
   try {
     await invoke("update_install");
   } catch (e) {
-    toast(String(e));
+    toast(translate(String(e)));
   }
   $("update-now").disabled = false;
 }
@@ -517,11 +527,44 @@ async function checkUpdate(atStart) {
     return; // sin internet o todavía sin releases
   }
   if (!version) return;
-  $("update-text").textContent = `Hay una versión nueva: ${version}.`;
+  $("update-text").textContent = tr("Hay una versión nueva: {}.", version);
   $("update").hidden = false;
   const busy = [...transfers.values()].some((t) => LIVE.includes(t.state));
   if (atStart && !busy && !document.querySelector("dialog[open]")) installUpdate();
 }
+
+/* ---------- «Enviar con Tirolina» ---------- */
+
+let pending = [];
+
+async function askWhom() {
+  pending.push(...(await invoke("take_pending")));
+  if (!pending.length || $("offer").open) return;
+  if (!contacts.length) {
+    pending = [];
+    return toast(tr("Primero añade un contacto."));
+  }
+  $("sendto-what").textContent = pending.map((p) => p.split(/[\\/]/).pop()).join(", ");
+  $("sendto-list").replaceChildren(
+    ...contacts.map((c) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = c.name;
+      button.onclick = () => {
+        const paths = pending;
+        $("sendto").close();
+        selected = c.id;
+        renderContacts();
+        sendPaths(c.id, paths);
+      };
+      return button;
+    }),
+  );
+  if (!$("sendto").open) $("sendto").showModal();
+}
+$("sendto").addEventListener("close", () => (pending = []));
+// Si había una petición delante, se pregunta al cerrarla.
+$("offer").addEventListener("close", askWhom);
 
 /* ---------- arranque ---------- */
 
@@ -544,6 +587,13 @@ async function start() {
   settings = snapshot.settings;
   contacts = snapshot.contacts;
   presence = snapshot.presence;
+  setLanguage(settings.language);
+  translatePage();
+  // La primera vez se guarda el idioma del sistema, que también usan bandeja y avisos.
+  if (!settings.language) {
+    settings = { ...settings, language };
+    call("save_settings", { settings }).catch(() => {});
+  }
   $("my-name").textContent = settings.name;
   $("my-id").textContent = me;
   $("welcome-id").textContent = me;
@@ -553,6 +603,8 @@ async function start() {
   ready = true;
   early.forEach(apply);
   setupDrop();
+  await window.__TAURI__.event.listen("pending", askWhom);
+  askWhom();
   if (!settings.lan_only) {
     checkUpdate(true);
     setInterval(() => checkUpdate(false), 30 * 60 * 1000);

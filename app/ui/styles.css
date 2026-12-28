@@ -58,7 +58,7 @@ body {
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
-  font: 400 15px/1.4 var(--font, Barlow), "Segoe UI", sans-serif;
+  font: 400 15px/1.4 var(--font, Barlow), "Segoe UI", "Microsoft YaHei", sans-serif;
   user-select: none;
   cursor: default;
 }
@@ -70,7 +70,7 @@ h2 { font-size: 17px; }
 code { font: 500 13px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; user-select: text; color: var(--muted); }
 
 button {
-  font: 500 14px var(--font, Barlow), "Segoe UI", sans-serif;
+  font: 500 14px var(--font, Barlow), "Segoe UI", "Microsoft YaHei", sans-serif;
   color: var(--text);
   background: var(--raise);
   border: 1px solid var(--line);
@@ -89,7 +89,7 @@ button.danger { color: var(--bad); margin-left: auto; }
 
 input:not([type=checkbox]) {
   width: 100%;
-  font: 400 14px var(--font, Barlow), "Segoe UI", sans-serif;
+  font: 400 14px var(--font, Barlow), "Segoe UI", "Microsoft YaHei", sans-serif;
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--line);
@@ -317,3 +317,9 @@ legend { font-weight: 500; margin-bottom: 6px; }
 }
 
 #update { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--harness); border-radius: 10px; padding: 10px 14px; }
+
+select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; }
+#sendto-what { overflow-wrap: anywhere; max-height: 80px; overflow: auto; }
+#settings { max-height: calc(100vh - 24px); overflow: auto; }
+#sendto h2 { margin-bottom: 6px; }
+#sendto .choices, #sendto .actions { margin-top: 12px; }

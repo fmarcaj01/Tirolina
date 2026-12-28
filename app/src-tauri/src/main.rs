@@ -1,11 +1,14 @@
 // En la versión final no se abre una consola detrás de la ventana.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod texts;
+mod windows;
+
 use std::{
     collections::{HashMap, HashSet},
     path::PathBuf,
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
 };
@@ -20,6 +23,39 @@ use tauri_plugin_dialog::{DialogExt, FilePath};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_updater::UpdaterExt;
 use tirolina_core::{Contact, Direction, Engine, Event, Options, Settings, State as Transfer, TransferView};
+
+/// Lo que ha llegado desde el clic derecho y aún no sabe para quién es.
+#[derive(Default)]
+struct Pending(Mutex<Vec<PathBuf>>);
+
+fn queue_from_args(app: &AppHandle, args: impl IntoIterator<Item = String>) -> bool {
+    let mut args = args.into_iter();
+    if !args.any(|a| a == "--enviar") {
+        return false;
+    }
+    let paths: Vec<PathBuf> = args.map(PathBuf::from).filter(|p| p.exists()).collect();
+    app.state::<Pending>().0.lock().unwrap().extend(paths);
+    // Con varios elementos marcados Windows abre una copia por cada uno: se juntan.
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(700));
+        show(&app);
+        let _ = app.emit("pending", ());
+    });
+    true
+}
+
+#[tauri::command]
+fn take_pending(pending: State<Pending>) -> Vec<PathBuf> {
+    std::mem::take(&mut *pending.0.lock().unwrap())
+}
+
+fn integrate(settings: &Settings) {
+    let label = texts::menu_label(&settings.language);
+    if let Err(e) = windows::apply(settings.context_menu, label, settings.autostart) {
+        tracing::warn!("no se ha podido tocar el registro: {e}");
+    }
+}
 
 type Eng<'a> = State<'a, Arc<Engine>>;
 type Answer<T = ()> = Result<T, String>;
@@ -149,8 +185,14 @@ fn remove_contact(engine: Eng, id: String) -> Answer<Vec<Contact>> {
 }
 
 #[tauri::command]
-async fn save_settings(engine: Eng<'_>, settings: Settings) -> Answer {
-    engine.set_settings(settings).map_err(text)
+async fn save_settings(app: AppHandle, engine: Eng<'_>, settings: Settings) -> Answer {
+    engine.set_settings(settings.clone()).map_err(text)?;
+    integrate(&settings);
+    // La bandeja cambia de idioma sin reiniciar.
+    if let (Some(tray), Ok(menu)) = (app.tray_by_id("main"), tray_menu(&app, &settings.language)) {
+        let _ = tray.set_menu(Some(menu));
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -255,10 +297,12 @@ fn announce(app: &AppHandle, event: &Event, told: &mut HashSet<(String, bool)>) 
     if let Some(w) = window {
         let _ = w.request_user_attention(Some(UserAttentionType::Informational));
     }
+    let language = app.state::<Arc<Engine>>().settings().language;
+    let [wants, arrived_title, from, ..] = texts::notices(&language);
     if asking {
-        notify(app, &format!("{} quiere enviarte algo", t.peer_name), &t.title);
+        notify(app, &wants.replace("{}", &t.peer_name), &t.title);
     } else {
-        notify(app, "Ya ha llegado", &format!("{} (de {})", t.title, t.peer_name));
+        notify(app, arrived_title, &format!("{} ({})", t.title, from.replace("{}", &t.peer_name)));
     }
 }
 
@@ -293,6 +337,7 @@ fn start(app: &mut tauri::App) -> Result<(), String> {
     }))
     .map_err(text)?;
     tracing::info!("escuchando en {:?}", engine.local_addrs());
+    integrate(&engine.settings());
     app.manage(engine);
 
     let handle = app.handle().clone();
@@ -314,10 +359,16 @@ fn start(app: &mut tauri::App) -> Result<(), String> {
     Ok(())
 }
 
+fn tray_menu(app: &AppHandle, language: &str) -> tauri::Result<Menu<tauri::Wry>> {
+    let [.., open, exit] = texts::notices(language);
+    let open = MenuItem::with_id(app, "open", open, true, None::<&str>)?;
+    let exit = MenuItem::with_id(app, "exit", exit, true, None::<&str>)?;
+    Menu::with_items(app, &[&open, &exit])
+}
+
 fn tray(app: &tauri::App) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Abrir Tirolina", true, None::<&str>)?;
-    let exit = MenuItem::with_id(app, "exit", "Salir", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &exit])?;
+    let language = app.state::<Arc<Engine>>().settings().language;
+    let menu = tray_menu(app.handle(), &language)?;
     let mut builder = TrayIconBuilder::with_id("main")
         .tooltip("Tirolina")
         .menu(&menu)
@@ -345,7 +396,12 @@ fn main() {
     let hint_shown = AtomicBool::new(false);
     tauri::Builder::default()
         // Dos copias a la vez se pelearían por la misma identidad.
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if !queue_from_args(app, args.clone()) && !args.iter().any(|a| a == "--oculto") {
+                show(app);
+            }
+        }))
+        .manage(Pending::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
@@ -361,6 +417,11 @@ fn main() {
                 Ok(()) => tray_ready.store(true, Ordering::Relaxed),
                 Err(e) => tracing::warn!("sin icono en la bandeja: {e}"),
             }
+            // La ventana nace oculta: al arrancar con Windows se queda en la bandeja.
+            let hidden = std::env::args().any(|a| a == "--oculto") && tray_ready.load(Ordering::Relaxed);
+            if !queue_from_args(app.handle(), std::env::args_os().map(|a| a.to_string_lossy().into_owned())) && !hidden {
+                show(app.handle());
+            }
             Ok(())
         })
         .on_window_event(move |window, event| {
@@ -370,11 +431,9 @@ fn main() {
                 if has_tray.load(Ordering::Relaxed) {
                     let _ = window.hide();
                     if !hint_shown.swap(true, Ordering::Relaxed) {
-                        notify(
-                            window.app_handle(),
-                            "Tirolina sigue abierta",
-                            "Está en la bandeja para poder recibir. Clic derecho › Salir para cerrarla.",
-                        );
+                        let language = window.state::<Arc<Engine>>().settings().language;
+                        let [_, _, _, open_title, open_body, ..] = texts::notices(&language);
+                        notify(window.app_handle(), open_title, open_body);
                     }
                 } else {
                     quit(window.app_handle());
@@ -383,6 +442,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             init,
+            take_pending,
             send_paths,
             pick_and_send,
             paste_and_send,

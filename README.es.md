@@ -10,6 +10,9 @@ Envío de archivos y carpetas de PC a PC. Sin nube: los archivos van directos y 
 |---|---|---|
 | ![Petición](docs/peticion.png) | ![Ajustes](docs/ajustes.png) | ![Neón](docs/neon.png) |
 
+Disponible en español, inglés, francés, alemán, chino y ruso. En el clic derecho del Explorador tienes
+«Enviar con Tirolina» (en Windows 11, dentro de «Mostrar más opciones») y en Ajustes puedes hacer que arranque con Windows.
+
 ## Descargar
 
 Baja el instalador `Tirolina_x.y.z_x64-setup.exe` del [último release](https://github.com/fmarcaj01/Tirolina/releases/latest). Windows 10 u 11 de 64 bits.

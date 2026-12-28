@@ -6,6 +6,7 @@
   <title>Tirolina</title>
   <link rel="stylesheet" href="styles.css">
   <script src="theme.js"></script>
+  <script src="i18n.js"></script>
 </head>
 <body>
   <aside>
@@ -112,6 +113,7 @@
       <label>Carpeta de descargas
         <span class="row"><input id="set-dir" readonly><button type="button" id="set-pick">Cambiar</button></span>
       </label>
+      <label>Idioma <select id="set-language"></select></label>
       <fieldset>
         <legend>Tema</legend>
         <div id="themes" class="choices"></div>
@@ -122,6 +124,8 @@
       </fieldset>
       <label class="check"><input type="checkbox" id="set-contacts"> Solo recibir de mis contactos</label>
       <label class="check"><input type="checkbox" id="set-lan"> Solo red local (sin internet)</label>
+      <label class="check"><input type="checkbox" id="set-menu"> «Enviar con Tirolina» en el clic derecho</label>
+      <label class="check"><input type="checkbox" id="set-autostart"> Arrancar con Windows</label>
       <p class="hint" id="lan-hint">Por internet se usan servidores públicos para encontraros. Los archivos viajan cifrados de PC a PC.</p>
       <p class="error" id="set-error"></p>
       <div class="actions">
@@ -130,6 +134,13 @@
       </div>
       <p class="hint" id="version"></p>
     </form>
+  </dialog>
+
+  <dialog id="sendto">
+    <h2>Enviar a…</h2>
+    <p id="sendto-what" class="hint"></p>
+    <div id="sendto-list" class="choices"></div>
+    <div class="actions"><button type="button" data-close>Cancelar</button></div>
   </dialog>
 
   <script src="app.js"></script>

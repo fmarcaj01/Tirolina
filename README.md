@@ -3,7 +3,7 @@
 **English** | [Español](README.es.md)
 
 Send files and folders straight from one PC to another. No cloud: transfers are direct and encrypted.
-The app interface is currently in Spanish only.
+The app is available in Spanish, English, French, German, Chinese and Russian.
 
 ![Receiving a file](docs/transferencia.png)
 
@@ -32,7 +32,9 @@ If the connection drops it retries and resumes where it left off.
 - Works on the local network without internet (mDNS), and across the internet through [iroh](https://www.iroh.computer).
   If a direct connection is not possible, traffic goes encrypted through a shared relay, which is slow.
 - Elapsed time, speed, ETA and whether the disk or the network is the bottleneck.
-- Five themes, three fonts.
+- Five themes, three fonts, six languages.
+- “Send with Tirolina” in the Explorer right-click menu (under “Show more options” on Windows 11).
+- Optional start with Windows, straight to the tray.
 - The installed version updates itself from GitHub releases, checking the signature.
 
 ## Speed

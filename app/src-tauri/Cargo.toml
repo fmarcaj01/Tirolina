@@ -1,6 +1,6 @@
 [package]
 name = "tirolina"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 description = "Envío directo de archivos entre equipos"
 
@@ -20,6 +20,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
 
 [features]
 default = ["custom-protocol"]

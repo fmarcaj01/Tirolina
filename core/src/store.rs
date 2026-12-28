@@ -20,6 +20,19 @@ pub struct Settings {
     /// Ignorar a quien no esté en contactos.
     #[serde(default)]
     pub contacts_only: bool,
+    /// Idioma de la interfaz; vacío hasta que la app detecta el del sistema.
+    #[serde(default)]
+    pub language: String,
+    /// «Enviar con Tirolina» en el clic derecho del Explorador.
+    #[serde(default = "yes")]
+    pub context_menu: bool,
+    /// Arrancar con Windows, sin abrir la ventana.
+    #[serde(default)]
+    pub autostart: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
